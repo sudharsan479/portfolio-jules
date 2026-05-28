@@ -1,7 +1,7 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { useState, useRef, useEffect } from 'react';
 import { ChevronRight, ChevronLeft, ArrowRight } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
 
@@ -16,9 +16,40 @@ const projects = [
 
 export default function Projects() {
   const [index, setIndex] = useState(0);
+  const cursorX = useMotionValue(-100);
+  const cursorY = useMotionValue(-100);
+  
+  const springConfig = { damping: 25, stiffness: 700 };
+  const cursorXSpring = useSpring(cursorX, springConfig);
+  const cursorYSpring = useSpring(cursorY, springConfig);
+
+  useEffect(() => {
+    const moveCursor = (e: MouseEvent) => {
+      cursorX.set(e.clientX);
+      cursorY.set(e.clientY);
+    };
+    window.addEventListener('mousemove', moveCursor);
+    return () => window.removeEventListener('mousemove', moveCursor);
+  }, [cursorX, cursorY]);
 
   return (
-    <section id="projects" className="py-24 bg-zinc-950 overflow-hidden">
+    <section id="projects" className="py-24 bg-zinc-950 overflow-hidden relative group/section">
+      {/* Illuminating Cursor */}
+      <motion.div 
+        className="fixed top-0 left-0 w-64 h-64 bg-primary/20 rounded-full blur-[100px] pointer-events-none z-50 opacity-0 group-hover/section:opacity-100 transition-opacity"
+        style={{ x: cursorXSpring, y: cursorYSpring, translateX: '-50%', translateY: '-50%' }}
+      />
+
+      {/* Following Character */}
+      <motion.div 
+        className="fixed top-0 left-0 pointer-events-none z-[60] opacity-0 group-hover/section:opacity-100 transition-opacity"
+        style={{ x: cursorXSpring, y: cursorYSpring, translateX: '20px', translateY: '20px' }}
+      >
+        <div className="bg-white text-black text-[10px] font-black px-2 py-1 rounded-full whitespace-nowrap shadow-xl">
+          CHECK THIS OUT! 🕷️
+        </div>
+      </motion.div>
+
       <div className="container mx-auto px-6">
         <div className="flex items-end justify-between mb-16">
           <div>
@@ -43,7 +74,10 @@ export default function Projects() {
 
         <motion.div 
           animate={{ x: `-${index * 80}%` }}
-          className="flex gap-8"
+          transition={{ type: "spring", damping: 30, stiffness: 100 }}
+          className="flex gap-8 cursor-grab active:cursor-grabbing"
+          drag="x"
+          dragConstraints={{ right: 0, left: -(projects.length - 1) * 300 }}
         >
           {projects.map((p) => (
             <motion.div 
